@@ -1,5 +1,7 @@
 package com.bank.controller;
 
+import com.bank.dao.BankRepository;
+import com.bank.dao.DataAccessException;
 import com.bank.model.Account;
 import com.bank.model.Customer;
 import com.bank.model.SavingsAccount;
@@ -11,12 +13,15 @@ import javafx.stage.Stage;
 public class AccountController {
     private final Stage stage;
     private final Customer customer;
+    private final BankRepository repository;
     private final Runnable onLogout;
     private final AccountView view = new AccountView();
 
-    public AccountController(Stage stage, Customer customer, Runnable onLogout) {
+    public AccountController(Stage stage, Customer customer, BankRepository repository,
+                             Runnable onLogout) {
         this.stage = stage;
         this.customer = customer;
+        this.repository = repository;
         this.onLogout = onLogout;
 
         view.setWelcome("Welcome, " + customer.getDisplayName());
@@ -55,8 +60,14 @@ public class AccountController {
 
         boolean ok = isDeposit ? account.deposit(amount) : account.withdraw(amount);
         if (ok) {
-            view.showMessage((isDeposit ? "Deposit" : "Withdrawal") + " successful", false);
-            view.clearAmount();
+            try {
+                repository.updateAccount(account);   // save to the database
+                view.showMessage((isDeposit ? "Deposit" : "Withdrawal") + " successful", false);
+                view.clearAmount();
+            } catch (DataAccessException e) {
+                view.showMessage("Done on screen but NOT saved to the database: "
+                        + e.getMessage(), true);
+            }
         } else if (isDeposit) {
             view.showMessage("Deposit must be greater than zero", true);
         } else if (account instanceof SavingsAccount) {

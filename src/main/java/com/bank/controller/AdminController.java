@@ -1,5 +1,7 @@
 package com.bank.controller;
 
+import com.bank.dao.BankRepository;
+import com.bank.dao.DataAccessException;
 import com.bank.model.Account;
 import com.bank.model.BankAdministrator;
 import com.bank.model.ChequeAccount;
@@ -16,12 +18,15 @@ import javafx.stage.Stage;
 public class AdminController {
     private final Stage stage;
     private final BankAdministrator admin;
+    private final BankRepository repository;
     private final Runnable onLogout;
     private final AdminView view = new AdminView();
 
-    public AdminController(Stage stage, BankAdministrator admin, Runnable onLogout) {
+    public AdminController(Stage stage, BankAdministrator admin, BankRepository repository,
+                           Runnable onLogout) {
         this.stage = stage;
         this.admin = admin;
+        this.repository = repository;
         this.onLogout = onLogout;
 
         view.setWelcome("Administrator " + admin.getUsername());
@@ -61,12 +66,15 @@ public class AdminController {
                         view.getPhone(), view.getEmail(), view.getCompanyName(),
                         view.getRegistrationNumber());
             }
-            admin.registerCustomer(customer);
+            admin.registerCustomer(customer);     // checks for duplicates
+            repository.saveCustomer(customer);    // saves to the database
             view.setCustomers(admin.getCustomers());
             view.clearRegisterForm();
             view.showMessage("Customer registered: " + customer.getDisplayName(), false);
         } catch (IllegalArgumentException e) {
             view.showMessage(e.getMessage(), true);
+        } catch (DataAccessException e) {
+            view.showMessage("Could not save to the database: " + e.getMessage(), true);
         }
     }
 
@@ -96,6 +104,7 @@ public class AdminController {
                         view.getEmployerName(), view.getEmployerAddress());
             }
             admin.openAccount(customer, account);
+            repository.saveAccount(account);      // saves to the database
             view.setCustomers(admin.getCustomers());
             view.clearAccountForm();
             view.showMessage(type + " account " + account.getAccountNumber()
@@ -104,13 +113,21 @@ public class AdminController {
             view.showMessage("Enter a valid opening deposit, e.g. 500.00", true);
         } catch (IllegalArgumentException e) {
             view.showMessage(e.getMessage(), true);
+        } catch (DataAccessException e) {
+            view.showMessage("Could not save to the database: " + e.getMessage(), true);
         }
     }
 
     private void handleRunInterest() {
         admin.runMonthlyInterest();
-        view.refresh();
-        view.showMessage("Monthly interest paid on all Savings and Investment accounts", false);
+        try {
+            repository.updateAllAccounts(admin.getCustomers());
+            view.refresh();
+            view.showMessage("Monthly interest paid on all Savings and Investment accounts", false);
+        } catch (DataAccessException e) {
+            view.refresh();
+            view.showMessage("Interest paid on screen but NOT saved: " + e.getMessage(), true);
+        }
     }
 
     private void handleLogout() {
