@@ -14,7 +14,7 @@ public abstract class Account implements Transactable {
     private final String accountNumber;
     private double balance = 0.00;
     private final String branch;
-    private final LocalDate dateOpened;
+    private LocalDate dateOpened;
     private final Customer owner;
     private final List<Transaction> transactions = new ArrayList<>();
     private int nextTransactionId = 1;
@@ -64,13 +64,17 @@ public abstract class Account implements Transactable {
         return Collections.unmodifiableList(transactions);
     }
 
-    public String getAccountNumber() { return accountNumber; }
+    public String getAccountNumber() { 
+        return accountNumber; }
 
-    public String getBranch() { return branch; }
+    public String getBranch() { 
+        return branch; }
 
-    public LocalDate getDateOpened() { return dateOpened; }
+    public LocalDate getDateOpened() { 
+        return dateOpened; }
 
-    public Customer getOwner() { return owner; }
+    public Customer getOwner() {
+         return owner; }
 
     // ---- protected helpers: the only places the balance can change ----
 
@@ -100,9 +104,11 @@ public abstract class Account implements Transactable {
         return transactions.get(transactions.size() - 1);
     }
 
-    /** Used when rebuilding an account from stored data (database). */
-    protected void restore(double storedBalance, List<Transaction> storedTransactions) {
+       /** Used when rebuilding an account from stored data (database). */
+    public void restore(double storedBalance, LocalDate storedDateOpened,
+                        List<Transaction> storedTransactions) {
         this.balance = money(storedBalance);
+        this.dateOpened = storedDateOpened;
         this.transactions.clear();
         this.transactions.addAll(storedTransactions);
         this.nextTransactionId = storedTransactions.size() + 1;

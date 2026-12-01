@@ -17,6 +17,13 @@ public class BankAdministrator extends User {
         this.staffId = staffId.trim();
     }
 
+        /** Used when loading an administrator whose password is already stored as a hash. */
+    public BankAdministrator(int userId, String username, String passwordHash,
+                             boolean alreadyHashed, String staffId) {
+        super(userId, username, passwordHash, alreadyHashed, Role.ADMINISTRATOR);
+        this.staffId = staffId;
+    }
+    
     public void registerCustomer(Customer c) {
         if (c == null) throw new IllegalArgumentException("Customer is required");
         for (Customer existing : customers) {

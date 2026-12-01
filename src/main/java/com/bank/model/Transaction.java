@@ -13,13 +13,18 @@ public class Transaction {
     private final LocalDateTime dateTime;
     private final double balanceAfter;
 
-    public Transaction(int transactionId, TransactionType type,
+        public Transaction(int transactionId, TransactionType type,
                        double amount, double balanceAfter) {
+        this(transactionId, type, amount, LocalDateTime.now(), balanceAfter);
+    }
 
+    /** Used when loading a stored transaction (keeps its original date and time). */
+    public Transaction(int transactionId, TransactionType type, double amount,
+                       LocalDateTime dateTime, double balanceAfter) {
         this.transactionId = transactionId;
         this.type = type;
         this.amount = amount;
-        this.dateTime = LocalDateTime.now();
+        this.dateTime = dateTime;
         this.balanceAfter = balanceAfter;
     }
 
