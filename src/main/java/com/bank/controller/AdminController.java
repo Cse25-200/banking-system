@@ -51,7 +51,7 @@ public class AdminController {
         return max + 1;
     }
 
-    private void handleRegister() {
+        private void handleRegister() {
         try {
             int id = nextUserId();
             Customer customer;
@@ -66,8 +66,18 @@ public class AdminController {
                         view.getPhone(), view.getEmail(), view.getCompanyName(),
                         view.getRegistrationNumber());
             }
-            admin.registerCustomer(customer);     // checks for duplicates
-            repository.saveCustomer(customer);    // saves to the database
+
+            for (Customer existing : admin.getCustomers()) {
+                if (existing.getCustomerId().equals(customer.getCustomerId())
+                        || existing.getUsername().equals(customer.getUsername())) {
+                    throw new IllegalArgumentException(
+                            "Customer ID or username already in use: " + customer.getCustomerId());
+                }
+            }
+
+            repository.saveCustomer(customer);   // database first
+            admin.registerCustomer(customer);    // then memory (cannot fail now)
+
             view.setCustomers(admin.getCustomers());
             view.clearRegisterForm();
             view.showMessage("Customer registered: " + customer.getDisplayName(), false);
@@ -103,8 +113,17 @@ public class AdminController {
                 account = new ChequeAccount(number, branch, individual,
                         view.getEmployerName(), view.getEmployerAddress());
             }
-            admin.openAccount(customer, account);
-            repository.saveAccount(account);      // saves to the database
+
+            for (Customer c : admin.getCustomers()) {
+                if (c.getAccount(account.getAccountNumber()) != null) {
+                    throw new IllegalArgumentException(
+                            "Account number already exists: " + account.getAccountNumber());
+                }
+            }
+
+            repository.saveAccount(account);        // database first
+            admin.openAccount(customer, account);   // then memory
+
             view.setCustomers(admin.getCustomers());
             view.clearAccountForm();
             view.showMessage(type + " account " + account.getAccountNumber()
